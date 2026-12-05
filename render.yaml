@@ -1,0 +1,37 @@
+# Blueprint Render : https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: smart-irrigation-system
+    runtime: python
+    plan: free
+    region: frankfurt
+    branch: main
+    buildCommand: bash build.sh
+    startCommand: bash start.sh
+    healthCheckPath: /login/
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.10
+      - key: DJANGO_DEBUG
+        value: "False"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_TIME_ZONE
+        value: Africa/Algiers
+      # Pas de Mosquitto sur Render : connexion directe au broker public HiveMQ
+      - key: MQTT_HOST
+        value: broker.hivemq.com
+      - key: MQTT_PORT
+        value: "1883"
+      - key: MQTT_TOPIC_PREFIX
+        value: sis-bnm26/
+      - key: MQTT_CLIENT_ID
+        value: sis-bnm26-render
+      # Compte administrateur créé au démarrage (valeurs saisies dans le tableau de bord Render)
+      - key: DJANGO_SUPERUSER_USERNAME
+        sync: false
+      - key: DJANGO_SUPERUSER_PASSWORD
+        sync: false
+      - key: DJANGO_SUPERUSER_EMAIL
+        sync: false

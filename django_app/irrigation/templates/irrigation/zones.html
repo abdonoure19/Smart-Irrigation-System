@@ -1,0 +1,43 @@
+{% extends "irrigation/base.html" %}
+{% load static %}
+{% block title %}Gestion des zones{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Gestion des zones</h1>
+    <div class="page-sub">Une commande n'est validée qu'après confirmation de l'ESP32 (délai max {{ command_timeout }} s).</div>
+  </div>
+</div>
+
+{% include "irrigation/_status_strip.html" %}
+
+{% if not perms.irrigation.control_zone %}
+  <div class="alert alert-info py-2"><i class="bi bi-eye me-1"></i> Consultation seule : votre compte n'a pas le droit de piloter les pompes.</div>
+{% endif %}
+
+<div class="row row-cols-1 row-cols-md-2 row-cols-xxl-3 g-3" id="zones-grid">
+  <div class="col text-muted">Chargement…</div>
+</div>
+
+<div class="panel mt-4">
+  <div class="panel-body">
+    <h2 class="panel-title mb-2"><i class="bi bi-info-circle"></i> Rappel du fonctionnement</h2>
+    <ul class="info-list">
+      <li><span class="pill pill-AUTO">AUTO</span> hystérésis : humidité ≤ seuil min → pompe ON ;
+        ≥ seuil cible → pompe OFF ; entre les deux → état conservé.</li>
+      <li><span class="pill pill-MANUAL">MANUAL</span> l'agriculteur commande directement la pompe (ON/OFF).</li>
+      <li>Sécurité permanente : durée max, donnée invalide ou ESP32 hors ligne → pompe OFF + alerte critique.</li>
+    </ul>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  window.SIS_CONFIG = {
+    pollMs: {{ poll_seconds }} * 1000,
+    canControl: {{ perms.irrigation.control_zone|yesno:"true,false" }},
+  };
+</script>
+<script src="{% static 'irrigation/js/zones.js' %}?v=2"></script>
+{% endblock %}

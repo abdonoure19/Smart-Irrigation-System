@@ -1,0 +1,1 @@
+{% if user.is_superuser %}Superutilisateur{% else %}{% for g in user.groups.all %}{{ g.name }}{% if not forloop.last %}, {% endif %}{% empty %}aucun rôle{% endfor %}{% endif %}

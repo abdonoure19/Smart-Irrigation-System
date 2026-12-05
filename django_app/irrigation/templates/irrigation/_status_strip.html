@@ -1,0 +1,11 @@
+<div class="status-strip d-flex flex-wrap align-items-center justify-content-between gap-2 px-3 py-2 mb-3">
+  <div id="device-strip" class="d-flex flex-wrap align-items-center small">
+    <span class="spinner-border spinner-border-sm me-2"></span> Chargement de l'état de l'ESP32…
+  </div>
+  <div class="d-flex align-items-center gap-3 strip-actions">
+    <span class="small-muted"><i class="bi bi-arrow-repeat me-1"></i>Mis à jour : <span id="last-update" class="tabular">—</span></span>
+    {% if perms.irrigation.control_zone %}
+      <button id="btn-emergency" class="btn btn-emergency btn-sm fw-semibold"><i class="bi bi-power me-1"></i>Arrêt d'urgence</button>
+    {% endif %}
+  </div>
+</div>

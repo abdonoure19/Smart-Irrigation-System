@@ -1,0 +1,110 @@
+{% extends "irrigation/base.html" %}
+{% load static %}
+{% block title %}Historique et statistiques{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Historique et statistiques</h1>
+    <div class="page-sub">Mis à jour : <span id="last-update" class="tabular">—</span> · actualisation toutes les 30 s</div>
+  </div>
+</div>
+
+<!-- Filtres : une seule ligne au-dessus des graphiques -->
+<form id="filters" class="status-strip filters d-flex flex-wrap align-items-end gap-3 px-3 py-3 mb-3">
+  <div>
+    <label class="form-label small mb-1" for="f-zone">Zone</label>
+    <select id="f-zone" class="form-select form-select-sm">
+      <option value="">Toutes les zones</option>
+      {% for z in zones %}<option value="{{ z.code }}">{{ z.code }} — {{ z.crop_name }}</option>{% endfor %}
+    </select>
+  </div>
+  <div>
+    <span class="form-label small mb-1 d-block">Période</span>
+    <div class="btn-group btn-group-sm" role="group" id="f-range">
+      <button type="button" class="btn btn-outline-secondary" data-hours="1">1 h</button>
+      <button type="button" class="btn btn-outline-secondary" data-hours="6">6 h</button>
+      <button type="button" class="btn btn-outline-secondary active" data-hours="24">24 h</button>
+      <button type="button" class="btn btn-outline-secondary" data-hours="168">7 j</button>
+      <button type="button" class="btn btn-outline-secondary" data-hours="720">30 j</button>
+    </div>
+  </div>
+  <div>
+    <label class="form-label small mb-1" for="f-from">Du</label>
+    <input type="date" id="f-from" class="form-control form-control-sm">
+  </div>
+  <div>
+    <label class="form-label small mb-1" for="f-to">Au</label>
+    <input type="date" id="f-to" class="form-control form-control-sm">
+  </div>
+  <button type="submit" class="btn btn-success btn-sm px-3"><i class="bi bi-funnel me-1"></i>Appliquer</button>
+  <span class="small-muted ms-auto" id="period-label"></span>
+</form>
+
+<!-- Totaux de la période -->
+<div class="row g-2 g-md-3 mb-3">
+  <div class="col-6 col-lg-3"><div class="kpi"><span class="kpi-icon water"><i class="bi bi-water"></i></span><div><div class="kpi-label">Eau consommée (V = Q × t)</div><div class="kpi-value" id="t-volume">—</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="kpi"><span class="kpi-icon"><i class="bi bi-toggle-on"></i></span><div><div class="kpi-label">Activations de pompe</div><div class="kpi-value" id="t-activations">—</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="kpi"><span class="kpi-icon"><i class="bi bi-stopwatch"></i></span><div><div class="kpi-label">Durée totale d'arrosage</div><div class="kpi-value" id="t-duration">—</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="kpi"><span class="kpi-icon warn"><i class="bi bi-thermometer-half"></i></span><div><div class="kpi-label">Température moy. / max</div><div class="kpi-value" id="t-temp">—</div></div></div></div>
+</div>
+
+<div class="row g-3">
+  <div class="col-12">
+    <div class="panel"><div class="panel-body">
+      <h2 class="panel-title"><i class="bi bi-moisture"></i> Humidité du sol par zone (%)</h2>
+      <div class="small-muted mb-2" id="soil-sub">Moyenne par intervalle</div>
+      <div class="chart-box"><canvas id="chart-soil" aria-label="Humidité du sol par zone" role="img"></canvas></div>
+      <div class="small text-muted text-center d-none" id="soil-empty">Aucune mesure sur la période.</div>
+    </div></div>
+  </div>
+  <div class="col-md-6">
+    <div class="panel"><div class="panel-body">
+      <h2 class="panel-title mb-2"><i class="bi bi-thermometer-half"></i> Température de l'air (°C)</h2>
+      <div class="chart-box sm"><canvas id="chart-temp" aria-label="Température" role="img"></canvas></div>
+    </div></div>
+  </div>
+  <div class="col-md-6">
+    <div class="panel"><div class="panel-body">
+      <h2 class="panel-title mb-2"><i class="bi bi-cloud-drizzle"></i> Humidité de l'air (%)</h2>
+      <div class="chart-box sm"><canvas id="chart-hum" aria-label="Humidité de l'air" role="img"></canvas></div>
+    </div></div>
+  </div>
+  <div class="col-12 col-xl-6">
+    <div class="panel h-100"><div class="panel-body">
+      <h2 class="panel-title"><i class="bi bi-bar-chart"></i> Consommation d'eau estimée par jour (L)</h2>
+      <div class="small-muted mb-2">Empilée par zone · V = débit × durée d'arrosage</div>
+      <div class="chart-box" style="height:260px"><canvas id="chart-water" aria-label="Consommation d'eau par jour" role="img"></canvas></div>
+    </div></div>
+  </div>
+  <div class="col-12 col-xl-6">
+    <div class="panel h-100"><div class="panel-body">
+      <h2 class="panel-title mb-3"><i class="bi bi-table"></i> Statistiques par zone</h2>
+      <div class="table-wrap">
+        <table class="table table-modern align-middle text-nowrap">
+          <thead><tr><th>Zone</th><th class="text-end">Hum. moy.</th><th class="text-end">Min / max</th>
+            <th class="text-end">Activ.</th><th class="text-end">Durée</th><th class="text-end">Eau</th></tr></thead>
+          <tbody id="stats-body"><tr><td colspan="6" class="text-muted">Chargement…</td></tr></tbody>
+        </table>
+      </div>
+    </div></div>
+  </div>
+  <div class="col-12">
+    <div class="panel"><div class="panel-body">
+      <h2 class="panel-title mb-3"><i class="bi bi-journal-text"></i> Journal des irrigations</h2>
+      <div class="table-wrap" style="max-height:380px">
+        <table class="table table-modern table-hover align-middle text-nowrap">
+          <thead class="sticky-top"><tr><th>Zone</th><th>Début</th><th>Fin</th><th class="text-end">Durée</th>
+            <th class="text-end">Débit</th><th class="text-end">Volume</th><th>Mode</th><th>Motif d'arrêt</th><th>Par</th></tr></thead>
+          <tbody id="irrigations-body"><tr><td colspan="9" class="text-muted">Chargement…</td></tr></tbody>
+        </table>
+      </div>
+    </div></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+{{ zones_data|json_script:"sis-zones" }}
+<script src="{% static 'irrigation/js/history.js' %}?v=2"></script>
+{% endblock %}

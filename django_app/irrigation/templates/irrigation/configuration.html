@@ -1,0 +1,132 @@
+{% extends "irrigation/base.html" %}
+{% block title %}Configuration{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Configuration</h1>
+    <div class="page-sub">Seuils d'irrigation, alertes et règles de sécurité</div>
+  </div>
+  <span class="chip {% if device.is_online %}chip-online{% else %}chip-offline{% endif %}">
+    <span class="dot {% if device.is_online %}dot-online{% else %}dot-offline{% endif %}"></span>
+    ESP32 {{ device.device_id }} : {{ device.status }}
+    {% if device.last_seen %}<span class="fw-normal">· vu le {{ device.last_seen|date:"d/m H:i:s" }}</span>{% endif %}
+  </span>
+</div>
+
+<!-- ============================================================ Zones -->
+<div class="panel mb-4">
+  <div class="panel-body">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+      <h2 class="panel-title"><i class="bi bi-sliders"></i> Seuils, débits et durées maximales</h2>
+      {% if not can_configure %}<span class="chip"><i class="bi bi-lock"></i> Lecture seule — réservé à l'Administrateur</span>{% endif %}
+    </div>
+    <p class="small-muted mb-3">
+      Hystérésis : pompe ON si humidité ≤ seuil min, OFF si ≥ seuil cible (min &lt; cible).
+      Volume estimé V = débit × durée. Au-delà de la durée maximale, la pompe est coupée et une alerte critique est créée.
+    </p>
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {{ formset.management_form }}
+      {% if formset.non_form_errors %}<div class="alert alert-danger py-2">{{ formset.non_form_errors }}</div>{% endif %}
+      <div class="table-wrap config-wrap mb-3">
+        <table class="table table-modern align-middle config-table">
+          <thead>
+            <tr><th>Zone</th><th>Culture</th><th>Seuil min (%)</th><th>Seuil cible (%)</th>
+                <th>Débit (L/min)</th><th>Durée max (min)</th><th>Mode</th></tr>
+          </thead>
+          <tbody>
+          {% for form in formset %}
+            <tr class="zone-row">
+              <td><span class="zone-code" style="width:38px;height:38px;font-size:.8rem">{{ form.instance.code }}</span>{{ form.id }}</td>
+              {% for field in form.visible_fields %}
+                <td data-label="{{ field.label }}" style="min-width:110px">
+                  {% if can_configure %}{{ field }}{% else %}<span class="fw-medium">{{ field.value }}</span>{% endif %}
+                  {% for err in field.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+                </td>
+              {% endfor %}
+              <td data-label="Mode"><span class="pill pill-{{ form.instance.mode }}">{{ form.instance.mode }}</span></td>
+            </tr>
+            {% if form.non_field_errors %}
+              <tr class="error-row"><td class="d-none d-md-table-cell"></td><td colspan="6" class="text-danger small pt-0">{{ form.non_field_errors|join:" " }}</td></tr>
+            {% endif %}
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if can_configure %}
+        <button class="btn btn-success px-4"><i class="bi bi-check2-circle me-1"></i>Enregistrer la configuration</button>
+      {% endif %}
+    </form>
+  </div>
+</div>
+
+<!-- ============================================================ Alertes -->
+<div class="panel mb-4">
+  <div class="panel-body">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+      <h2 class="panel-title"><i class="bi bi-bell"></i> Alertes <span class="pill pill-alert">{{ open_count }} ouverte{{ open_count|pluralize }}</span></h2>
+      <div class="d-flex flex-wrap gap-2">
+        <div class="btn-group btn-group-sm">
+          <a class="btn btn-outline-secondary {% if alert_status == 'open' %}active{% endif %}" href="?alerts=open">Ouvertes</a>
+          <a class="btn btn-outline-secondary {% if alert_status == 'resolved' %}active{% endif %}" href="?alerts=resolved">Résolues</a>
+          <a class="btn btn-outline-secondary {% if alert_status == 'all' %}active{% endif %}" href="?alerts=all">Toutes</a>
+        </div>
+        {% if perms.irrigation.change_alert and open_count %}
+          <form method="post" action="{% url 'alerts-resolve-all' %}"
+                onsubmit="return confirm('Marquer les {{ open_count }} alertes ouvertes comme résolues ?');">
+            {% csrf_token %}<button class="btn btn-sm btn-outline-success"><i class="bi bi-check2-all me-1"></i>Tout résoudre</button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="table table-modern align-middle alerts-table">
+        <thead><tr><th>Date</th><th>Sévérité</th><th>Type</th><th>Cible</th><th>Message</th><th>Statut</th><th></th></tr></thead>
+        <tbody>
+        {% for a in alerts_page %}
+          <tr>
+            <td class="small text-nowrap small-muted">{{ a.created_at|date:"d/m/Y H:i:s" }}</td>
+            <td><span class="sev-badge {{ a.severity }}">{{ a.severity }}</span></td>
+            <td class="small fw-semibold">{{ a.get_alert_type_display }}</td>
+            <td class="small">{% if a.zone %}{{ a.zone.code }}{% elif a.device %}{{ a.device.device_id }}{% else %}—{% endif %}</td>
+            <td class="small">{{ a.message }}</td>
+            <td class="small text-nowrap">
+              {% if a.is_resolved %}<span class="text-success"><i class="bi bi-check-circle-fill"></i> résolue</span>
+                <div class="small-muted">{{ a.resolved_at|date:"d/m H:i" }}{% if a.resolved_by %} par {{ a.resolved_by.get_username }}{% endif %}</div>
+              {% else %}<span class="text-danger"><i class="bi bi-exclamation-circle-fill"></i> ouverte</span>{% endif %}
+            </td>
+            <td>{% if not a.is_resolved and perms.irrigation.change_alert %}<form method="post" action="{% url 'alert-resolve' a.pk %}">
+                  {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+                  <button class="btn btn-sm btn-outline-success">Résoudre</button>
+                </form>{% endif %}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7" class="empty-state"><i class="bi bi-check-circle"></i>Aucune alerte.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if alerts_page.paginator.num_pages > 1 %}
+      <nav class="mt-3"><ul class="pagination pagination-sm mb-0">
+        {% if alerts_page.has_previous %}<li class="page-item"><a class="page-link" href="?alerts={{ alert_status }}&page={{ alerts_page.previous_page_number }}">‹</a></li>{% endif %}
+        <li class="page-item disabled"><span class="page-link">Page {{ alerts_page.number }} / {{ alerts_page.paginator.num_pages }}</span></li>
+        {% if alerts_page.has_next %}<li class="page-item"><a class="page-link" href="?alerts={{ alert_status }}&page={{ alerts_page.next_page_number }}">›</a></li>{% endif %}
+      </ul></nav>
+    {% endif %}
+  </div>
+</div>
+
+<!-- ============================================================ Règles -->
+<div class="panel">
+  <div class="panel-body">
+    <h2 class="panel-title mb-2"><i class="bi bi-shield-check"></i> Règles de sécurité <span class="small-muted fw-normal">(paramètres serveur, <code>settings.IRRIGATION</code>)</span></h2>
+    <ul class="info-list">
+      <li>Confirmation de commande attendue sous {{ rules.COMMAND_TIMEOUT_S }} s, sinon alerte.</li>
+      <li>ESP32 considéré hors ligne après {{ rules.DEVICE_TIMEOUT_S }} s sans données (ou LWT) → pompes OFF + alerte critique.</li>
+      <li>Alerte température élevée à partir de {{ rules.HIGH_TEMPERATURE_C }} °C.</li>
+      <li>Plages valides : sol 0–100 %, température {{ rules.TEMPERATURE_RANGE.0 }} à {{ rules.TEMPERATURE_RANGE.1 }} °C ; toute autre valeur est rejetée.</li>
+      <li>Après un arrêt pour durée maximale, le mode AUTO ne relance pas la zone tant que l'alerte n'est pas résolue.</li>
+    </ul>
+  </div>
+</div>
+{% endblock %}

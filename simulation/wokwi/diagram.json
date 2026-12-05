@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "author": "BENMOSTEFA ABDENNOUR - Smart Irrigation System",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "wokwi-esp32-devkit-v1", "id": "esp", "top": 0, "left": 0, "attrs": { "env": "micropython-20231227-v1.22.0" } },
+
+    { "type": "wokwi-potentiometer", "id": "potZ01", "top": -160, "left": -360, "attrs": { "value": "205" } },
+    { "type": "wokwi-potentiometer", "id": "potZ02", "top": -60,  "left": -360, "attrs": { "value": "614" } },
+    { "type": "wokwi-potentiometer", "id": "potZ03", "top": 40,   "left": -360, "attrs": { "value": "327" } },
+    { "type": "wokwi-potentiometer", "id": "potZ04", "top": 140,  "left": -360, "attrs": { "value": "460" } },
+    { "type": "wokwi-potentiometer", "id": "potZ05", "top": 240,  "left": -360, "attrs": { "value": "256" } },
+
+    { "type": "wokwi-dht22", "id": "dht", "top": -150, "left": 230, "attrs": { "temperature": "28.5", "humidity": "42" } },
+
+    { "type": "wokwi-resistor", "id": "rZ01", "top": 30,  "left": -160, "rotate": 0, "attrs": { "value": "220" } },
+    { "type": "wokwi-resistor", "id": "rZ02", "top": 60,  "left": -160, "rotate": 0, "attrs": { "value": "220" } },
+    { "type": "wokwi-resistor", "id": "rZ03", "top": 90,  "left": -160, "rotate": 0, "attrs": { "value": "220" } },
+    { "type": "wokwi-resistor", "id": "rZ04", "top": 120, "left": -160, "rotate": 0, "attrs": { "value": "220" } },
+    { "type": "wokwi-resistor", "id": "rZ05", "top": 150, "left": -160, "rotate": 0, "attrs": { "value": "220" } },
+
+    { "type": "wokwi-led", "id": "ledZ01", "top": 330, "left": -250, "attrs": { "color": "green", "label": "Pompe Z01" } },
+    { "type": "wokwi-led", "id": "ledZ02", "top": 330, "left": -190, "attrs": { "color": "green", "label": "Pompe Z02" } },
+    { "type": "wokwi-led", "id": "ledZ03", "top": 330, "left": -130, "attrs": { "color": "green", "label": "Pompe Z03" } },
+    { "type": "wokwi-led", "id": "ledZ04", "top": 330, "left": -70,  "attrs": { "color": "green", "label": "Pompe Z04" } },
+    { "type": "wokwi-led", "id": "ledZ05", "top": 330, "left": -10,  "attrs": { "color": "green", "label": "Pompe Z05" } }
+  ],
+  "connections": [
+    [ "esp:TX0", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX0", "$serialMonitor:TX", "", [] ],
+
+    [ "potZ01:VCC", "esp:3V3", "red", [] ],
+    [ "potZ01:GND", "esp:GND.1", "black", [] ],
+    [ "potZ01:SIG", "esp:VP", "orange", [] ],
+
+    [ "potZ02:VCC", "esp:3V3", "red", [] ],
+    [ "potZ02:GND", "esp:GND.1", "black", [] ],
+    [ "potZ02:SIG", "esp:VN", "orange", [] ],
+
+    [ "potZ03:VCC", "esp:3V3", "red", [] ],
+    [ "potZ03:GND", "esp:GND.1", "black", [] ],
+    [ "potZ03:SIG", "esp:D34", "orange", [] ],
+
+    [ "potZ04:VCC", "esp:3V3", "red", [] ],
+    [ "potZ04:GND", "esp:GND.1", "black", [] ],
+    [ "potZ04:SIG", "esp:D35", "orange", [] ],
+
+    [ "potZ05:VCC", "esp:3V3", "red", [] ],
+    [ "potZ05:GND", "esp:GND.1", "black", [] ],
+    [ "potZ05:SIG", "esp:D32", "orange", [] ],
+
+    [ "dht:VCC", "esp:3V3", "red", [] ],
+    [ "dht:GND", "esp:GND.2", "black", [] ],
+    [ "dht:SDA", "esp:D4", "blue", [] ],
+
+    [ "esp:D25", "rZ01:1", "green", [] ],
+    [ "rZ01:2", "ledZ01:A", "green", [] ],
+    [ "ledZ01:C", "esp:GND.1", "black", [] ],
+
+    [ "esp:D26", "rZ02:1", "green", [] ],
+    [ "rZ02:2", "ledZ02:A", "green", [] ],
+    [ "ledZ02:C", "esp:GND.1", "black", [] ],
+
+    [ "esp:D27", "rZ03:1", "green", [] ],
+    [ "rZ03:2", "ledZ03:A", "green", [] ],
+    [ "ledZ03:C", "esp:GND.1", "black", [] ],
+
+    [ "esp:D14", "rZ04:1", "green", [] ],
+    [ "rZ04:2", "ledZ04:A", "green", [] ],
+    [ "ledZ04:C", "esp:GND.1", "black", [] ],
+
+    [ "esp:D13", "rZ05:1", "green", [] ],
+    [ "rZ05:2", "ledZ05:A", "green", [] ],
+    [ "ledZ05:C", "esp:GND.1", "black", [] ]
+  ],
+  "dependencies": {}
+}

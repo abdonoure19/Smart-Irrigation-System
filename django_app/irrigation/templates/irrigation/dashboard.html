@@ -1,0 +1,52 @@
+{% extends "irrigation/base.html" %}
+{% load static %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Dashboard principal</h1>
+    <div class="page-sub">Vue d'ensemble de l'exploitation · actualisation toutes les {{ poll_seconds }} s</div>
+  </div>
+</div>
+
+{% include "irrigation/_status_strip.html" %}
+
+<div class="row g-2 g-md-3 mb-3" id="kpis">
+  <div class="col-6 col-md-4 col-xxl-2"><div class="kpi"><span class="kpi-icon water"><i class="bi bi-droplet-half"></i></span><div><div class="kpi-label">Pompes actives</div><div class="kpi-value" id="kpi-pumps">—</div></div></div></div>
+  <div class="col-6 col-md-4 col-xxl-2"><div class="kpi"><span class="kpi-icon warn"><i class="bi bi-thermometer-sun"></i></span><div><div class="kpi-label">Zones critiques</div><div class="kpi-value" id="kpi-critical">—</div></div></div></div>
+  <div class="col-6 col-md-4 col-xxl-2"><div class="kpi"><span class="kpi-icon"><i class="bi bi-moisture"></i></span><div><div class="kpi-label">Humidité moyenne</div><div class="kpi-value" id="kpi-moisture">—</div></div></div></div>
+  <div class="col-6 col-md-4 col-xxl-2"><div class="kpi"><span class="kpi-icon water"><i class="bi bi-water"></i></span><div><div class="kpi-label">Eau aujourd'hui</div><div class="kpi-value" id="kpi-water">—</div></div></div></div>
+  <div class="col-6 col-md-4 col-xxl-2"><div class="kpi"><span class="kpi-icon"><i class="bi bi-cpu"></i></span><div><div class="kpi-label">Zones en AUTO</div><div class="kpi-value" id="kpi-auto">—</div></div></div></div>
+  <div class="col-6 col-md-4 col-xxl-2"><div class="kpi"><span class="kpi-icon alert"><i class="bi bi-bell"></i></span><div><div class="kpi-label">Alertes ouvertes</div><div class="kpi-value" id="kpi-alerts">—</div></div></div></div>
+</div>
+
+<div class="row g-3">
+  <div class="col-xl-8">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <h2 class="section-title">État des 5 zones</h2>
+      <a class="btn btn-sm btn-outline-success" href="{% url 'zones' %}">Piloter <i class="bi bi-arrow-right"></i></a>
+    </div>
+    <div class="row row-cols-1 row-cols-md-2 g-3" id="zones-grid">
+      <div class="col text-muted">Chargement…</div>
+    </div>
+  </div>
+  <div class="col-xl-4">
+    <div class="panel">
+      <div class="panel-head pb-2"><h2 class="panel-title"><i class="bi bi-bell"></i> Dernières alertes</h2></div>
+      <ul class="alert-feed" id="alerts-list">
+        <li class="empty-state">Chargement…</li>
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  window.SIS_CONFIG = {
+    pollMs: {{ poll_seconds }} * 1000,
+    canResolve: {{ perms.irrigation.change_alert|yesno:"true,false" }},
+  };
+</script>
+<script src="{% static 'irrigation/js/dashboard.js' %}?v=2"></script>
+{% endblock %}

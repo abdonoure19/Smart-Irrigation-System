@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Django
+database/*.sqlite3
+database/*.sqlite3-journal
+staticfiles/
+*.log
+
+# Secrets / environnement local
+.env
+.claude/
+
+# Système
+.DS_Store
+Thumbs.db

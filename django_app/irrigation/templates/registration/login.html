@@ -1,0 +1,57 @@
+{% extends "irrigation/base.html" %}
+{% load static %}
+{% block title %}Connexion{% endblock %}
+{% block public %}
+<div class="auth-page">
+  <section class="auth-hero">
+    <div class="brand">
+      <img src="{% static 'irrigation/icons/logo-128.png' %}" alt="" width="42" height="42">
+      <span><span class="brand-name d-block">Smart Irrigation</span><span class="brand-sub">IoT · 5 zones</span></span>
+    </div>
+    <div>
+      <h2>Chaque goutte au bon endroit, au bon moment.</h2>
+      <p class="mb-4">Supervisez l'humidité de vos sols en temps réel et laissez l'ESP32 piloter l'irrigation de vos 5 zones.</p>
+      <div class="auth-feature"><i class="bi bi-moisture"></i> Hystérésis automatique par zone</div>
+      <div class="auth-feature"><i class="bi bi-broadcast"></i> Commandes MQTT confirmées par l'ESP32</div>
+      <div class="auth-feature"><i class="bi bi-shield-check"></i> Arrêt de sécurité et alertes critiques</div>
+    </div>
+    <div class="small" style="color:rgba(255,255,255,.45)">Mini-projet IoT · 2026/2027</div>
+  </section>
+
+  <section class="auth-form-wrap">
+    <div class="auth-card">
+      <div class="text-center mb-4">
+        <img class="auth-logo mb-3" src="{% static 'irrigation/icons/icon-192.png' %}" alt="Smart Irrigation System" width="88" height="88">
+        <h1 class="h4 mb-1">Smart Irrigation System</h1>
+        <p class="small-muted mb-0">Connexion administrateur / agriculteur</p>
+      </div>
+      <div class="panel"><div class="panel-body p-4">
+        {% include "irrigation/_messages.html" %}
+        {% if form.errors %}
+          <div class="alert alert-danger py-2"><i class="bi bi-exclamation-triangle me-1"></i>Identifiant ou mot de passe incorrect.</div>
+        {% endif %}
+        <form method="post">
+          {% csrf_token %}
+          <div class="mb-3">
+            <label class="form-label" for="id_username">Identifiant</label>
+            <input class="form-control form-control-lg fs-6" type="text" name="username" id="id_username" autofocus required
+                   autocomplete="username" autocapitalize="none" value="{{ form.username.value|default:'' }}">
+          </div>
+          <div class="mb-4">
+            <label class="form-label" for="id_password">Mot de passe</label>
+            <input class="form-control form-control-lg fs-6" type="password" name="password" id="id_password" required
+                   autocomplete="current-password">
+          </div>
+          <input type="hidden" name="next" value="{{ next }}">
+          <button class="btn btn-success btn-lg fs-6 w-100">Se connecter <i class="bi bi-arrow-right ms-1"></i></button>
+        </form>
+      </div></div>
+      <div class="text-center mt-3">
+        <button type="button" class="btn btn-sm btn-outline-secondary install-btn" data-install hidden>
+          <i class="bi bi-download me-1"></i> Installer l'application
+        </button>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

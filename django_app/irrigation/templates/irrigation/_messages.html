@@ -1,0 +1,6 @@
+<div id="conn-banner" class="alert alert-danger d-none py-2" role="alert"></div>
+{% for message in messages %}
+  <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show py-2" role="alert">
+    {{ message }}<button type="button" class="btn-close py-2" data-bs-dismiss="alert" aria-label="Fermer"></button>
+  </div>
+{% endfor %}
