@@ -23,6 +23,89 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "docs" / "presentation_smart_irrigation.pptx"
 LOGO = ROOT / "django_app" / "irrigation" / "static" / "irrigation" / "icons" / "icon-512.png"
 CAPTURES = ROOT / "captures"
+SCRIPT_MD = ROOT / "docs" / "TEXTE_PRESENTATION.md"
+
+# ------------------------------------------------------------------ texte oral (≈ 5 min au total)
+# Source unique : écrit dans les notes de l'orateur de chaque diapo ET dans docs/TEXTE_PRESENTATION.md.
+SPEECH = {
+    1: ("Titre", 20, "projet · 5 parcelles · plan",
+        "Bonjour à tous. Je vous présente Smart Irrigation System : un système IoT qui automatise "
+        "l'irrigation de cinq parcelles agricoles. Je vais suivre la méthodologie IoT du cours : le besoin, "
+        "l'architecture, la conception, le réseau, l'application, puis une démonstration en direct."),
+    2: ("Problématique et objectifs", 35, "5 cultures · 5 seuils · eau · climat · pilotage · sécurité",
+        "Le point de départ est simple : chaque culture a ses propres besoins en eau. Les tomates demandent "
+        "au moins 40 % d'humidité du sol, les carottes 30 %, les fraises 50 %. Un réglage unique gaspillerait "
+        "de l'eau, d'où cinq zones indépendantes. J'ai fixé quatre objectifs : économiser l'eau, avec un "
+        "volume estimé par V égale Q fois t ; surveiller le climat avec un capteur DHT22 ; piloter les pompes "
+        "à distance, en automatique ou en manuel ; et garantir la sécurité grâce à des coupures automatiques "
+        "et des alertes."),
+    3: ("Architecture IoT", 45, "7 composants · de bas en haut · pile Wi-Fi → MQTT / HTTP",
+        "Voici l'architecture, construite sur les sept composants d'un système IoT. On la lit de bas en haut. "
+        "D'abord les objets : l'ESP32, cinq capteurs d'humidité du sol, un DHT22 et cinq pompes. Ensuite les "
+        "ressources : le firmware MicroPython et les topics MQTT. Le contrôleur de service fait le lien entre "
+        "l'ESP32 et le serveur. Les données sont stockées dans SQLite, exposées par une API JSON, puis "
+        "traitées par le composant d'analyse : hystérésis, alertes et calcul du volume. Tout en haut, "
+        "l'application Django. À droite, la pile protocolaire : Wi-Fi, IP, TCP, puis MQTT côté objets et "
+        "HTTP côté web."),
+    4: ("Hystérésis et sécurité", 45, "3 états · min → ON · cible → OFF · cmd_id · OFFLINE · durée max",
+        "Le cœur de la logique est une hystérésis à trois états. Sous le seuil minimal, la zone est critique "
+        "et la pompe s'allume. Au-dessus du seuil cible, elle est normale et la pompe s'arrête. Entre les "
+        "deux, on garde l'état actuel : c'est ce qui évite que la pompe s'allume et s'éteigne sans arrêt. "
+        "Pour les tomates, on arrose à 40 % et on s'arrête à 55 %. La sécurité est intégrée partout : chaque "
+        "commande doit être confirmée par l'ESP32 en 10 secondes, un chien de garde coupe tout si l'ESP32 "
+        "passe hors ligne, et une pompe ne dépasse jamais sa durée maximale."),
+    5: ("Réseau et flux MQTT", 40, "publish / subscribe · HiveMQ · pont · 4 topics · QoS 1",
+        "Côté réseau, j'utilise le modèle publish / subscribe de MQTT. L'ESP32 simulé dans Wokwi ne peut "
+        "joindre qu'un broker public : il publie donc sur HiveMQ, et un pont relaie les messages jusqu'à "
+        "Django, qui les reçoit avec paho-mqtt. Quatre topics suffisent : la télémétrie toutes les "
+        "5 secondes, le statut en ligne ou hors ligne grâce au Last Will, les commandes envoyées aux pompes, "
+        "et l'état réel qui confirme chaque commande. Les messages importants utilisent la QoS 1 pour "
+        "garantir leur livraison."),
+    6: ("Application Django (MVT)", 40, "Models 5 tables · Views 9 API · rôles · Templates 4 écrans",
+        "L'application web suit l'architecture MVT de Django. Les Models décrivent cinq tables SQLite : "
+        "zones, appareil, mesures, irrigations et alertes. Les Views exposent neuf points d'API en JSON, "
+        "appliquent l'hystérésis et contrôlent les droits : l'administrateur configure, l'agriculteur pilote "
+        "les zones. Les Templates affichent quatre écrans rafraîchis toutes les trois secondes, avec des "
+        "graphiques Chart.js. Et l'application s'installe sur téléphone comme une PWA."),
+    7: ("Simulation Wokwi", 30, "ESP32 · 5 potentiomètres · DHT22 · 5 LED · MicroPython",
+        "Pour le matériel, j'ai simulé le montage dans Wokwi : un ESP32, cinq potentiomètres qui jouent le "
+        "rôle des capteurs d'humidité du sol, un DHT22 pour la température et l'humidité de l'air, et cinq "
+        "LED qui représentent les pompes des zones Z01 à Z05. Le programme MicroPython lit les capteurs, "
+        "publie les mesures en MQTT et exécute les commandes reçues."),
+    8: ("Interface web", 35, "dashboard · pilotage · arrêt d'urgence · historique",
+        "Voici l'application. Le dashboard donne une vue d'ensemble en temps réel : l'état de l'ESP32, les "
+        "pompes actives, les zones critiques, l'eau consommée et les dernières alertes. L'écran de gestion "
+        "passe chaque zone en automatique ou en manuel, allume ou éteint une pompe, et l'arrêt d'urgence "
+        "coupe tout. Enfin, l'historique montre l'humidité sur plusieurs jours et la consommation d'eau."),
+    9: ("Passage à la démonstration", 10, "Wokwi puis Django",
+        "Je vous propose maintenant de voir tout cela en fonctionnement : d'abord la simulation Wokwi, puis "
+        "l'application Django en direct."),
+}
+
+
+def notes_for(n):
+    title, secs, keys, speech = SPEECH[n]
+    return f"Durée : {secs} s  ·  Mots-clés : {keys}\n\n{speech}"
+
+
+def write_script_md():
+    total = sum(v[1] for v in SPEECH.values())
+    words = sum(len(v[3].split()) for v in SPEECH.values())
+    lines = ["# Texte de la présentation — Smart Irrigation System", "",
+             f"Durée visée : **{total // 60} min {total % 60:02d} s** pour les 9 diapos "
+             f"(≈ {words} mots, débit calme d'environ 135 mots/min), puis la démonstration en direct.", "",
+             "Le même texte est dans les notes de l'orateur du fichier PowerPoint : en mode Présentateur "
+             "(Alt + F5), il s'affiche sous la diapo sur votre écran, pas sur le projecteur.", "",
+             "| Diapo | Sujet | Durée | Repère cumulé |", "|---|---|---|---|"]
+    acc = 0
+    for n, (title, secs, _, _) in SPEECH.items():
+        acc += secs
+        lines.append(f"| {n} | {title} | {secs} s | {acc // 60}:{acc % 60:02d} |")
+    for n, (title, secs, keys, speech) in SPEECH.items():
+        lines += ["", f"## Diapo {n} — {title} ({secs} s)", "", f"*Mots-clés : {keys}*", "", speech]
+    lines += ["", "---", "", "Fichier généré par `docs/generate_presentation.py` : modifier le texte dans le "
+              "dictionnaire `SPEECH` du script, puis relancer `python docs/generate_presentation.py`.", ""]
+    SCRIPT_MD.write_text("\n".join(lines), encoding="utf-8")
 
 # ------------------------------------------------------------------ palette
 FOREST = RGBColor(0x1B, 0x43, 0x32)
@@ -129,7 +212,7 @@ def arrow(slide, kind, x, y, w, h, fill=MUTED):
     return shape(slide, kind, x, y, w, h, fill)
 
 
-def base(n, kicker, title, notes):
+def base(n, kicker, title):
     """kicker : chapitre du programme, gardé dans le code comme repère mais non affiché."""
     s = prs.slides.add_slide(BLANK)
     s.background.fill.solid()
@@ -137,7 +220,7 @@ def base(n, kicker, title, notes):
     text(s, 0.6, 0.55, 12.1, 0.75, title, size=30, color=FOREST, bold=True, anchor=MSO_ANCHOR.MIDDLE)
     text(s, 0.6, 7.0, 8, 0.3, "Smart Irrigation System · BENMOSTEFA Abdennour", size=10, color=MUTED)
     text(s, 11.2, 7.0, 1.53, 0.3, f"{n} / {TOTAL}", size=10, color=MUTED, align=PP_ALIGN.RIGHT)
-    s.notes_slide.notes_text_frame.text = notes
+    s.notes_slide.notes_text_frame.text = notes_for(n)
     return s
 
 
@@ -193,16 +276,10 @@ text(s, 0.8, 5.55, 8.2, 0.9, [
 ], size=15, color=WHITE, space_after=4)
 s.shapes.add_picture(str(LOGO), Inches(9.45), Inches(1.7), Inches(3.3), Inches(3.3))
 text(s, 9.45, 5.15, 3.3, 0.4, "5 zones · ESP32 · MQTT · Django", size=13, color=MINT_TXT, align=PP_ALIGN.CENTER)
-s.notes_slide.notes_text_frame.text = (
-    "≈ 20 s. Présenter le projet : un système IoT qui automatise l'irrigation de 5 parcelles. "
-    "Annoncer le plan : besoin, architecture en 7 composants, conception, réseau MQTT, application Django, "
-    "validation, puis 5 minutes de démonstration en direct.")
+s.notes_slide.notes_text_frame.text = notes_for(1)
 
 # =========================================================== 2. Problématique
-s = base(2, "Chapitre 1 · §3.2.1 Besoin", "Problématique et objectifs",
-         "≈ 35 s. Le besoin : chaque culture a un seuil d'humidité différent, donc 5 zones indépendantes. "
-         "Objectifs : économiser l'eau (volume estimé V = Q × t), surveiller le climat avec le DHT22, "
-         "piloter à distance en AUTO ou MANUAL, et garantir la sécurité (coupures automatiques, alertes).")
+s = base(2, "Chapitre 1 · §3.2.1 Besoin", "Problématique et objectifs")
 text(s, 0.6, 1.62, 12, 0.4, [[("Besoin : ", {"bold": True, "color": FOREST}),
                               ("automatiser l'arrosage de 5 parcelles aux besoins hydriques distincts", {})]],
      size=16, color=INK)
@@ -227,12 +304,7 @@ for i, (kind, head, body) in enumerate(objs):
     text(s, x + 0.25, 5.95, 2.4, 0.6, [body], size=13, color=INK)
 
 # =========================================================== 3. 7 composants
-s = base(3, "Chapitres 2 & 3.1 · Composants et protocoles", "Architecture IoT : 7 composants et pile protocolaire",
-         "≈ 40 s. Lire le schéma de bas en haut, selon les 7 composants de Bahga & Madisetti : "
-         "les objets (ESP32 et capteurs), les ressources (firmware MicroPython et topics), le contrôleur de "
-         "service (Mosquitto, pont HiveMQ, paho-mqtt), la base SQLite, le web service JSON, le composant "
-         "d'analyse (hystérésis, alertes, volume) et l'application Django. À droite, la pile protocolaire : "
-         "Wi-Fi, IPv4, TCP, puis MQTT côté objets et HTTP/JSON côté web.")
+s = base(3, "Chapitres 2 & 3.1 · Composants et protocoles", "Architecture IoT : 7 composants et pile protocolaire")
 comps = [("Objets IoT", "ESP32 · 5 capteurs de sol (ADC1) · DHT22 · 5 pompes (LED)"),
          ("Ressources", "Firmware MicroPython · topics MQTT"),
          ("Contrôleur de service", "Mosquitto + pont HiveMQ · paho-mqtt (run_mqtt)"),
@@ -269,11 +341,7 @@ for y, items in layers:
               align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE, margin=0.04)
 
 # =========================================================== 4. Hystérésis
-s = base(4, "Chapitres 2.7 & 3.2 · Conception logique", "Conception logique : hystérésis et sécurité",
-         "≈ 40 s. Modèle de processus : 3 états. Sous le seuil min, état CRITICAL, la pompe s'allume. "
-         "Entre les deux seuils, MONITORING : on conserve l'état, ce qui évite les oscillations. Au-dessus "
-         "de la cible, NORMAL : la pompe s'arrête. À droite, les 6 blocs fonctionnels et les protections : "
-         "commande confirmée par cmd_id, chien de garde OFFLINE, durée maximale et verrou après alerte.")
+s = base(4, "Chapitres 2.7 & 3.2 · Conception logique", "Conception logique : hystérésis et sécurité")
 text(s, 0.6, 1.62, 6, 0.4, "Modèle de processus : hystérésis à 3 états", size=16, bold=True, color=FOREST)
 gx, gy, gw = 0.75, 2.2, 0.55
 bands = [("NORMAL", "≥ seuil cible", "Pompe OFF", SAGE, GREEN_LT),
@@ -314,10 +382,7 @@ for i, c in enumerate(checks):
     text(s, x + 0.42, y, 4.9, 0.34, c, size=14, color=WHITE, anchor=MSO_ANCHOR.MIDDLE)
 
 # =========================================================== 5. Réseau MQTT
-s = base(5, "Chapitres 2.6 & 4.1 · Publish / Subscribe", "Architecture réseau et flux MQTT",
-         "≈ 35 s. Wokwi ne peut joindre qu'un broker public : l'ESP32 publie sur HiveMQ avec le préfixe "
-         "sis-bnm26/. Un pont Mosquitto local relaie les topics vers Django, où run_mqtt utilise paho-mqtt. "
-         "Tableau : télémétrie en QoS 0, statut retained avec LWT, commandes en QoS 1 et confirmation sur state.")
+s = base(5, "Chapitres 2.6 & 4.1 · Publish / Subscribe", "Architecture réseau et flux MQTT")
 nodes = [("ESP32 Wokwi", "MicroPython", FOREST), ("HiveMQ", "préfixe sis-bnm26/", BLUE),
          ("Mosquitto", "pont · 127.0.0.1:1883", SAGE), ("Django run_mqtt", "paho-mqtt", FOREST)]
 nw, ngap = 2.45, 0.77
@@ -355,10 +420,7 @@ for i, row in enumerate(rows):
         cell.margin_left = cell.margin_right = Inches(0.15)
 
 # =========================================================== 6. Django MVT
-s = base(6, "Chapitre 4.3.4 · Framework Django", "Application Django : architecture MVT et données",
-         "≈ 35 s. Le navigateur interroge l'API toutes les 3 s en AJAX. Les Templates affichent 4 écrans avec "
-         "Chart.js. Les Views et services exposent 9 endpoints REST/JSON, appliquent l'hystérésis et les rôles "
-         "Administrateur / Agriculteur. Les Models décrivent 5 tables SQLite avec la contrainte min < cible.")
+s = base(6, "Chapitre 4.3.4 · Framework Django", "Application Django : architecture MVT et données")
 cols = [("T", "Templates", ["4 écrans dynamiques", "AJAX toutes les 3 s", "Chart.js · PWA"], "templates/"),
         ("V", "Views & Services", ["9 endpoints REST / JSON", "Hystérésis (analysis.py)", "Rôles et permissions"],
          "views.py · api_views.py"),
@@ -388,10 +450,7 @@ write(db, [[("SQLite", {"bold": True, "size": 14})], [("5 tables", {"size": 11})
       align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE, margin=0.02)
 
 # =========================================================== 7. Wokwi
-s = base(7, "Chapitre 4.2 · Objets IoT en Python", "Simulation matérielle : Wokwi",
-         "≈ 25 s. Le montage simulé dans Wokwi : un ESP32 DevKit V1, 5 potentiomètres sur l'ADC1 pour "
-         "l'humidité du sol, un DHT22 sur GPIO 4 et 5 LEDs qui représentent les pompes. Le firmware MicroPython "
-         "se connecte au Wi-Fi puis au broker MQTT : on le verra en direct pendant la démonstration.")
+s = base(7, "Chapitre 4.2 · Objets IoT en Python", "Simulation matérielle : Wokwi")
 # Capture Wokwi (≈ 1,21:1) à gauche sur toute la hauteur, légende du montage à droite
 r7 = ratio("similation-wowki.png") or 1.21
 img_w = round(4.95 * r7, 2)
@@ -412,10 +471,7 @@ for i, (head, sub) in enumerate(wiring):
          size=13, color=INK, space_after=2)
 
 # =========================================================== 8. Interface web
-s = base(8, "Chapitres 3.2.10 & 4.3.4 · Application IoT", "Interface web Django",
-         "≈ 30 s. Trois écrans : le dashboard temps réel avec l'ESP32 ONLINE et les 5 zones, le pilotage "
-         "AUTO/MANUAL et ON/OFF avec l'arrêt d'urgence, et l'historique Chart.js avec le volume d'eau V = Q × t. "
-         "Interface responsive, installable sur téléphone (PWA).")
+s = base(8, "Chapitres 3.2.10 & 4.3.4 · Application IoT", "Interface web Django")
 # Dashboard en grand à gauche ; pilotage des zones et historique empilés à droite.
 # Les tailles suivent les proportions réelles des captures (aucune déformation, aucun vide).
 TOP, BOTTOM, CAP, GAP_COL, GAP_ROW = 1.5, 6.85, 0.63, 0.45, 0.2   # CAP = légende + espace
@@ -464,11 +520,11 @@ for i, (n, head, sub) in enumerate(steps):
 arrow(s, MSO_SHAPE.RIGHT_ARROW, 6.4, 4.77, 0.42, 0.36, MINT_TXT)
 text(s, 0.8, 6.55, 8, 0.4, "Smart Irrigation System · BENMOSTEFA Abdennour", size=12, color=MINT_TXT)
 text(s, 11.2, 6.55, 1.53, 0.4, f"9 / {TOTAL}", size=12, color=MINT_TXT, align=PP_ALIGN.RIGHT)
-s.notes_slide.notes_text_frame.text = (
-    "≈ 10 s. Transition vers la démonstration : lancer la simulation Wokwi, puis montrer l'application "
-    "Django (dashboard en temps réel, pilotage d'une zone en MANUAL, historique).")
+s.notes_slide.notes_text_frame.text = notes_for(9)
 
 prs.core_properties.title = "Smart Irrigation System — Soutenance"
 prs.core_properties.author = "BENMOSTEFA Abdennour"
 prs.save(OUT)
+write_script_md()
 print("OK :", OUT)
+print("OK :", SCRIPT_MD)
