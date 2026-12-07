@@ -1,0 +1,21 @@
+<div class="role-cards" role="radiogroup">
+  <label class="role-card">
+    <input type="radio" name="{{ field.html_name }}" value="Agriculteur" id="{{ prefix }}-role-farmer"
+           {% if field.value == "Agriculteur" or not field.value %}checked{% endif %}>
+    <span class="role-card-body">
+      <span class="role-card-icon farmer"><i class="bi bi-flower1"></i></span>
+      <span class="role-card-title">Agriculteur</span>
+      <span class="role-card-desc">Consulte les zones, pilote les pompes (AUTO / MANUAL, ON / OFF) et résout les alertes.</span>
+    </span>
+  </label>
+  <label class="role-card">
+    <input type="radio" name="{{ field.html_name }}" value="Administrateur" id="{{ prefix }}-role-admin"
+           {% if field.value == "Administrateur" %}checked{% endif %}>
+    <span class="role-card-body">
+      <span class="role-card-icon admin"><i class="bi bi-shield-check"></i></span>
+      <span class="role-card-title">Administrateur</span>
+      <span class="role-card-desc">Tous les droits : configuration des seuils et gestion des utilisateurs.</span>
+    </span>
+  </label>
+</div>
+{% for err in field.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}

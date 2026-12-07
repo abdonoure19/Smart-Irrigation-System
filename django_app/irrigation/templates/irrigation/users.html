@@ -1,0 +1,186 @@
+{% extends "irrigation/base.html" %}
+{% block title %}Utilisateurs{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Utilisateurs</h1>
+    <div class="page-sub">Comptes d'accès à l'application et attribution des rôles</div>
+  </div>
+  <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#modal-create">
+    <i class="bi bi-person-plus me-1"></i>Nouvel utilisateur
+  </button>
+</div>
+
+<div class="row g-2 g-md-3 mb-3">
+  <div class="col-6 col-lg-3"><div class="kpi"><span class="kpi-icon"><i class="bi bi-people"></i></span><div><div class="kpi-label">Comptes</div><div class="kpi-value">{{ counts.total }}</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="kpi"><span class="kpi-icon water"><i class="bi bi-shield-check"></i></span><div><div class="kpi-label">Administrateurs</div><div class="kpi-value">{{ counts.admins }}</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="kpi"><span class="kpi-icon"><i class="bi bi-flower1"></i></span><div><div class="kpi-label">Agriculteurs</div><div class="kpi-value">{{ counts.farmers }}</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="kpi"><span class="kpi-icon alert"><i class="bi bi-person-slash"></i></span><div><div class="kpi-label">Désactivés</div><div class="kpi-value">{{ counts.inactive }}</div></div></div></div>
+</div>
+
+<div class="panel">
+  <div class="panel-body">
+    <div class="table-wrap">
+      <table class="table table-modern table-hover align-middle users-table">
+        <thead><tr><th>Utilisateur</th><th>E-mail</th><th>Rôle</th><th>Statut</th><th>Dernière connexion</th><th></th></tr></thead>
+        <tbody>
+        {% for r in rows %}{% with u=r.u %}
+          <tr class="{% if not u.is_active %}is-inactive{% endif %}">
+            <td>
+              <div class="d-flex align-items-center gap-2">
+                <span class="avatar avatar-sm">{{ u.get_username|first }}</span>
+                <div class="min-w-0">
+                  <div class="fw-semibold text-truncate">{{ u.get_username }}{% if u == request.user %} <span class="small-muted">(vous)</span>{% endif %}</div>
+                  <div class="small-muted text-truncate">{{ u.get_full_name|default:"—" }}</div>
+                </div>
+              </div>
+            </td>
+            <td class="small" data-label="E-mail">{{ u.email|default:"—" }}</td>
+            <td data-label="Rôle">
+              {% if r.role == "Administrateur" or r.role == "Superutilisateur" %}<span class="role-badge admin"><i class="bi bi-shield-check"></i>{{ r.role }}</span>
+              {% elif r.role %}<span class="role-badge farmer"><i class="bi bi-flower1"></i>{{ r.role }}</span>
+              {% else %}<span class="role-badge none">Aucun rôle</span>{% endif %}
+            </td>
+            <td data-label="Statut">{% if u.is_active %}<span class="chip chip-online"><span class="dot dot-online"></span>Actif</span>{% else %}<span class="chip">Désactivé</span>{% endif %}</td>
+            <td class="small small-muted text-nowrap" data-label="Dernière connexion">{{ u.last_login|date:"d/m/Y H:i"|default:"jamais" }}</td>
+            <td class="text-end">
+              <button class="btn btn-sm btn-outline-secondary" data-edit
+                      data-url="{% url 'user-edit' u.pk %}" data-username="{{ u.get_username }}"
+                      data-first="{{ u.first_name }}" data-last="{{ u.last_name }}" data-email="{{ u.email }}"
+                      data-role="{% if r.role == 'Agriculteur' %}Agriculteur{% else %}Administrateur{% endif %}"
+                      data-super="{{ u.is_superuser|yesno:'1,0' }}" data-active="{{ u.is_active|yesno:'1,0' }}">
+                <i class="bi bi-pencil"></i><span class="ms-1">Modifier</span>
+              </button>
+            </td>
+          </tr>
+        {% endwith %}{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+{# ------------------------------------------------------------------ Création #}
+<div class="modal fade" id="modal-create" tabindex="-1" aria-labelledby="modal-create-title" aria-hidden="true"
+     {% if create_form.errors %}data-open{% endif %}>
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-fullscreen-sm-down">
+    <form class="modal-content" method="post" action="{% url 'user-create' %}" novalidate>
+      {% csrf_token %}
+      <div class="modal-header">
+        <div class="d-flex align-items-center gap-2">
+          <span class="kpi-icon"><i class="bi bi-person-plus"></i></span>
+          <div><h2 class="modal-title h5 mb-0" id="modal-create-title">Nouvel utilisateur</h2>
+            <div class="small-muted">Le compte pourra se connecter immédiatement</div></div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+      </div>
+      <div class="modal-body">
+        {% with f=create_form %}
+        <div class="form-section-title">Rôle</div>
+        {% include "irrigation/_role_cards.html" with field=f.role prefix="c" %}
+
+        <div class="form-section-title mt-3">Identité</div>
+        <div class="row g-2">
+          <div class="col-12">{% include "irrigation/_field.html" with field=f.username icon="person" autocomplete="off" %}</div>
+          <div class="col-sm-6">{% include "irrigation/_field.html" with field=f.first_name %}</div>
+          <div class="col-sm-6">{% include "irrigation/_field.html" with field=f.last_name %}</div>
+          <div class="col-12">{% include "irrigation/_field.html" with field=f.email icon="envelope" %}</div>
+        </div>
+
+        <div class="form-section-title mt-3">Mot de passe</div>
+        <div class="row g-2">
+          <div class="col-sm-6">{% include "irrigation/_field.html" with field=f.password1 autocomplete="new-password" %}</div>
+          <div class="col-sm-6">{% include "irrigation/_field.html" with field=f.password2 autocomplete="new-password" %}</div>
+        </div>
+        <div class="small-muted mt-1">8 caractères minimum, pas uniquement des chiffres, différent de l'identifiant.</div>
+        {% endwith %}
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annuler</button>
+        <button class="btn btn-success"><i class="bi bi-check2 me-1"></i>Créer l'utilisateur</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{# ------------------------------------------------------------------ Modification #}
+<div class="modal fade" id="modal-edit" tabindex="-1" aria-labelledby="modal-edit-title" aria-hidden="true"
+     {% if edit_user %}data-open{% endif %}>
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-fullscreen-sm-down">
+    <form class="modal-content" method="post" id="edit-form" novalidate
+          action="{% if edit_user %}{% url 'user-edit' edit_user.pk %}{% endif %}">
+      {% csrf_token %}
+      <div class="modal-header">
+        <div class="d-flex align-items-center gap-2">
+          <span class="avatar" id="edit-avatar">{{ edit_user.get_username|first }}</span>
+          <div><h2 class="modal-title h5 mb-0" id="modal-edit-title">Modifier <span id="edit-username">{{ edit_user.get_username }}</span></h2>
+            <div class="small-muted">Rôle, statut et mot de passe</div></div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+      </div>
+      <div class="modal-body">
+        {% with f=edit_form %}
+        <div class="form-section-title">Rôle</div>
+        <div id="edit-super-note" class="alert alert-info py-2 small d-none">Superutilisateur : tous les droits, rôle non modifiable.</div>
+        <div id="edit-roles">{% include "irrigation/_role_cards.html" with field=f.role prefix="e" %}</div>
+
+        <div class="form-section-title mt-3">Identité</div>
+        <div class="row g-2">
+          <div class="col-sm-6">{% include "irrigation/_field.html" with field=f.first_name %}</div>
+          <div class="col-sm-6">{% include "irrigation/_field.html" with field=f.last_name %}</div>
+          <div class="col-12">{% include "irrigation/_field.html" with field=f.email icon="envelope" %}</div>
+        </div>
+
+        <div class="form-section-title mt-3">Accès</div>
+        <div class="switch-row">
+          <div><div class="fw-semibold">Compte actif</div><div class="small-muted">Un compte désactivé ne peut plus se connecter (son historique est conservé).</div></div>
+          <div class="form-check form-switch m-0">
+            <input class="form-check-input" type="checkbox" role="switch" name="is_active" id="e-active"
+                   {% if not f.is_bound or f.is_active.value %}checked{% endif %}>
+          </div>
+        </div>
+        {% for err in f.is_active.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+
+        <div class="form-section-title mt-3">Nouveau mot de passe <span class="fw-normal small-muted">(laisser vide pour ne pas changer)</span></div>
+        <div class="row g-2">
+          <div class="col-sm-6">{% include "irrigation/_field.html" with field=f.password1 autocomplete="new-password" %}</div>
+          <div class="col-sm-6">{% include "irrigation/_field.html" with field=f.password2 autocomplete="new-password" %}</div>
+        </div>
+        {% endwith %}
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annuler</button>
+        <button class="btn btn-success"><i class="bi bi-check2 me-1"></i>Enregistrer</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(() => {
+  // Rouvre la fenêtre concernée après une erreur de validation
+  document.querySelectorAll(".modal[data-open]").forEach((m) => bootstrap.Modal.getOrCreateInstance(m).show());
+
+  const form = document.getElementById("edit-form");
+  const set = (name, v) => { const el = form.querySelector(`[name="${name}"]`); if (el) el.value = v; };
+  document.querySelectorAll("[data-edit]").forEach((btn) => btn.addEventListener("click", () => {
+    const d = btn.dataset;
+    form.action = d.url;
+    form.querySelectorAll(".is-invalid").forEach((el) => el.classList.remove("is-invalid"));
+    form.querySelectorAll(".invalid-feedback, .text-danger").forEach((el) => el.remove());
+    document.getElementById("edit-username").textContent = d.username;
+    document.getElementById("edit-avatar").textContent = d.username.charAt(0);
+    set("first_name", d.first); set("last_name", d.last); set("email", d.email);
+    set("password1", ""); set("password2", "");
+    form.querySelectorAll('[name="role"]').forEach((r) => { r.checked = r.value === d.role; });
+    document.getElementById("e-active").checked = d.active === "1";
+    const sup = d.super === "1";
+    document.getElementById("edit-roles").classList.toggle("d-none", sup);
+    document.getElementById("edit-super-note").classList.toggle("d-none", !sup);
+    bootstrap.Modal.getOrCreateInstance(document.getElementById("modal-edit")).show();
+  }));
+})();
+</script>
+{% endblock %}

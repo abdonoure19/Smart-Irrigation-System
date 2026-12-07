@@ -14,7 +14,7 @@ from django.views.decorators.cache import cache_control
 from django.views.decorators.http import require_GET
 
 # Incrémenter pour forcer la mise à jour du cache des clients installés.
-CACHE_VERSION = "sis-v1"
+CACHE_VERSION = "sis-v2"
 
 
 @require_GET

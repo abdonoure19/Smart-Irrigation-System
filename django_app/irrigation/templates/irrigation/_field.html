@@ -1,0 +1,7 @@
+<label class="form-label small mb-1" for="{{ field.auto_id }}">{{ field.label }}</label>
+{% if icon %}<div class="input-group has-validation"><span class="input-group-text"><i class="bi bi-{{ icon }}"></i></span>{% endif %}
+<input class="form-control{% if field.errors %} is-invalid{% endif %}" id="{{ field.auto_id }}" name="{{ field.html_name }}"
+       type="{{ field.field.widget.input_type }}"{% if field.field.widget.input_type != "password" and field.value %} value="{{ field.value }}"{% endif %}
+       {% if field.field.required %}required{% endif %}{% if autocomplete %} autocomplete="{{ autocomplete }}"{% endif %}>
+{% for err in field.errors %}<div class="invalid-feedback d-block">{{ err }}</div>{% endfor %}
+{% if icon %}</div>{% endif %}

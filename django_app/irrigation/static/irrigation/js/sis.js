@@ -81,6 +81,10 @@ const SIS = (() => {
   const fmtNum = (v, d = 1) => (v === null || v === undefined) ? "—" : Number(v).toFixed(d);
   const fmtDuration = (s) => {
     if (s === null || s === undefined) return "—";
+    if (s >= 3600) {
+      const h = Math.floor(s / 3600), mm = Math.floor((s % 3600) / 60);
+      return `${h} h ${String(mm).padStart(2, "0")} min`;
+    }
     const m = Math.floor(s / 60), r = s % 60;
     return m ? `${m} min ${String(r).padStart(2, "0")} s` : `${r} s`;
   };

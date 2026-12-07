@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import pwa, views
+from . import pwa, users, views
 
 urlpatterns = [
     path("", views.dashboard, name="dashboard"),
@@ -12,5 +12,8 @@ urlpatterns = [
     path("historique/", views.history, name="history"),
     path("configuration/", views.configuration, name="configuration"),
     path("configuration/alertes/<int:pk>/resoudre/", views.alert_resolve, name="alert-resolve"),
+    path("utilisateurs/", users.user_list, name="users"),
+    path("utilisateurs/nouveau/", users.user_create, name="user-create"),
+    path("utilisateurs/<int:pk>/modifier/", users.user_edit, name="user-edit"),
     path("configuration/alertes/tout-resoudre/", views.alerts_resolve_all, name="alerts-resolve-all"),
 ]

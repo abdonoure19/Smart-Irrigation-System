@@ -11,6 +11,9 @@ if [ -n "$DJANGO_SUPERUSER_USERNAME" ] && [ -n "$DJANGO_SUPERUSER_PASSWORD" ]; t
   python manage.py createsuperuser --noinput || echo "Compte administrateur déjà présent"
 fi
 
+# Historique de démonstration (35 jours) si la base est vide, pour les graphiques et statistiques
+python manage.py seed_history --if-empty
+
 # Service MQTT (HiveMQ) en arrière-plan, relancé automatiquement s'il s'arrête
 ( while true; do python manage.py run_mqtt; echo "run_mqtt arrêté, redémarrage dans 5 s"; sleep 5; done ) &
 

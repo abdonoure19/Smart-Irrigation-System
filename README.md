@@ -26,7 +26,7 @@ Wokwi ESP32 ──► broker.hivemq.com ◄──pont──► Mosquitto local �
 | └ `irrigation/pwa.py` | PWA : manifeste, service worker, page hors ligne |
 | `database/` | `db.sqlite3` |
 | `tests_e2e/run_e2e.py` | Banc de tests de bout en bout TEST-01 à TEST-10 |
-| `docs/` | [API.md](docs/API.md), [TESTS.md](docs/TESTS.md), [TESTS_RESULTS.md](docs/TESTS_RESULTS.md) |
+| `docs/` | [RESUME_PROJET.md](docs/RESUME_PROJET.md) (résumé complet), [API.md](docs/API.md), [TESTS.md](docs/TESTS.md), [TESTS_RESULTS.md](docs/TESTS_RESULTS.md), [DEPLOY_RENDER.md](docs/DEPLOY_RENDER.md) |
 
 ## Installation (Windows, une seule fois)
 
